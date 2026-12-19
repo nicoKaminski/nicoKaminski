@@ -60,6 +60,7 @@ YEAR_STATS_QUERY = """
 query YearStats($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
       contributionCalendar {
         totalContributions
       }
@@ -117,7 +118,7 @@ def fetch_stats(token, username):
         stars += sum(repo["stargazerCount"] for repo in page["nodes"])
         repositories = page
 
-    totals = {"contributions": 0, "prs": 0, "issues": 0}
+    totals = {"commits": 0, "contributions": 0, "prs": 0, "issues": 0}
     years = profile["contributionsCollection"]["contributionYears"]
     for year in years:
         counts = graphql(
@@ -129,12 +130,14 @@ def fetch_stats(token, username):
                 "to": f"{year}-12-31T23:59:59Z",
             },
         )["contributionsCollection"]
+        totals["commits"] += counts["totalCommitContributions"]
         totals["contributions"] += counts["contributionCalendar"]["totalContributions"]
         totals["prs"] += counts["totalPullRequestContributions"]
         totals["issues"] += counts["totalIssueContributions"]
 
     return {
         "stars": stars,
+        "commits": totals["commits"],
         "contributions": totals["contributions"],
         "prs": totals["prs"],
         "issues": totals["issues"],
@@ -252,17 +255,18 @@ def make_stats_panel(x, y, stats):
         )
         element.text = value
 
-    add_text(24, 44, "Stats", 30, "#02F1B6", "500")
+    add_text(24, 40, "Stats", 30, "#02F1B6", "500")
 
     rows = [
         ("☆", "Total Stars:", stats["stars"]),
-        ("●", "Total Contributions:", stats["contributions"]),
+        ("●", "Public Commits:", stats["commits"]),
         ("↗", "Total PRs:", stats["prs"]),
         ("ⓘ", "Total Issues:", stats["issues"]),
         ("▣", "Contributed to:", stats["repos"]),
+        ("◆", "Total Contributions:", stats["contributions"]),
     ]
     for row, (icon, label, value) in enumerate(rows):
-        baseline = 88 + row * 40
+        baseline = 78 + row * 34
         add_text(25, baseline, icon, 21, "#228DAF", "600")
         add_text(54, baseline, label, 18, "#E1ECEE")
         add_text(290, baseline, f"{value:,}", 18, "#E1ECEE")
