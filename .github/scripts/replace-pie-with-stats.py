@@ -60,7 +60,9 @@ YEAR_STATS_QUERY = """
 query YearStats($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
-      totalCommitContributions
+      contributionCalendar {
+        totalContributions
+      }
       totalPullRequestContributions
       totalIssueContributions
     }
@@ -115,7 +117,7 @@ def fetch_stats(token, username):
         stars += sum(repo["stargazerCount"] for repo in page["nodes"])
         repositories = page
 
-    totals = {"commits": 0, "prs": 0, "issues": 0}
+    totals = {"contributions": 0, "prs": 0, "issues": 0}
     years = profile["contributionsCollection"]["contributionYears"]
     for year in years:
         counts = graphql(
@@ -127,13 +129,13 @@ def fetch_stats(token, username):
                 "to": f"{year}-12-31T23:59:59Z",
             },
         )["contributionsCollection"]
-        totals["commits"] += counts["totalCommitContributions"]
+        totals["contributions"] += counts["contributionCalendar"]["totalContributions"]
         totals["prs"] += counts["totalPullRequestContributions"]
         totals["issues"] += counts["totalIssueContributions"]
 
     return {
         "stars": stars,
-        "commits": totals["commits"],
+        "contributions": totals["contributions"],
         "prs": totals["prs"],
         "issues": totals["issues"],
         "repos": profile["repositoriesContributedTo"]["totalCount"],
@@ -254,7 +256,7 @@ def make_stats_panel(x, y, stats):
 
     rows = [
         ("☆", "Total Stars:", stats["stars"]),
-        ("●", "Total Commits:", stats["commits"]),
+        ("●", "Total Contributions:", stats["contributions"]),
         ("↗", "Total PRs:", stats["prs"]),
         ("ⓘ", "Total Issues:", stats["issues"]),
         ("▣", "Contributed to:", stats["repos"]),
